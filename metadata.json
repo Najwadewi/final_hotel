@@ -1,0 +1,6 @@
+{
+  "name": "Hotel Room Booking System",
+  "description": "Sistem Manajemen Pemesanan Kamar Hotel dengan fitur login, CRUD kamar, reservasi tamu, pencarian, dan validasi lengkap untuk keperluan pengujian QA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

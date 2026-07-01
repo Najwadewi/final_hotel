@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grand Imperial - Hotel Room Booking System</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              serif: ['Playfair Display', 'serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      /* Smooth transitions */
+      .transition-all-300 {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- Global Floating Toast Notification -->
+    <div id="toast-box" class="fixed top-5 right-5 z-50 transform translate-y-[-100px] opacity-0 transition-all duration-300 pointer-events-none">
+      <div class="bg-white border-l-4 border-amber-500 shadow-xl rounded-r-lg p-4 flex items-center space-x-3 max-w-md">
+        <div id="toast-icon-container" class="text-amber-500">
+          <!-- Icon will be injected here -->
+        </div>
+        <div>
+          <p id="toast-message" class="text-sm font-medium text-slate-900"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN HEADER -->
+    <header class="bg-indigo-950 text-white border-b border-indigo-900 sticky top-0 z-40 shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="bg-amber-500 text-indigo-950 p-2.5 rounded-xl shadow-inner flex items-center justify-center">
+            <i data-lucide="hotel" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-serif font-bold tracking-tight text-amber-400">Grand Imperial</h1>
+            <p class="text-xs text-indigo-200 font-mono tracking-widest">ROOM BOOKING SYSTEM</p>
+          </div>
+        </div>
+
+        <!-- Role Badge and Logout (Shown when logged in) -->
+        <div id="header-auth-section" class="hidden flex items-center space-x-4">
+          <!-- Database Status Badge -->
+          <div id="db-status-badge" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold tracking-wide uppercase bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="db-status-text">Detecting Database...</span>
+          </div>
+          <div class="text-right hidden sm:block">
+            <p id="user-badge-name" class="text-sm font-semibold text-slate-100"></p>
+            <span id="user-badge-role" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-medium tracking-wider uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30"></span>
+          </div>
+          <button id="btn-logout" onclick="logout()" class="flex items-center space-x-1.5 bg-rose-600/10 hover:bg-rose-600 border border-rose-500/30 hover:border-rose-500 text-rose-300 hover:text-white px-3.5 py-2 rounded-lg text-sm font-medium transition-all-300 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8">
+      
+      <!-- LEFT / MAIN WORKSPACE -->
+      <section class="flex-grow lg:w-3/4">
+
+        <!-- ==================== 1. LOGIN SECTION ==================== -->
+        <div id="login-section" class="max-w-md mx-auto my-12 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden transition-all duration-300">
+          <div class="bg-indigo-950 p-8 text-center text-white relative">
+            <div class="absolute inset-0 bg-[radial-gradient(#312e81_1px,transparent_1px)] [background-size:16px_16px] opacity-20"></div>
+            <i data-lucide="shield-check" class="w-12 h-12 text-amber-400 mx-auto mb-3"></i>
+            <h2 class="text-2xl font-serif font-bold text-amber-100">Selamat Datang</h2>
+            <p class="text-xs text-indigo-200 mt-1">Silakan masuk untuk mengelola atau memesan kamar</p>
+          </div>
+          
+          <form id="login-form" onsubmit="handleLogin(event)" class="p-8 space-y-5">
+            <div>
+              <label for="login-email" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Alamat Email</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                  <i data-lucide="mail" class="w-4 h-4"></i>
+                </span>
+                <input type="email" id="login-email" required class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all-300 text-sm" placeholder="contoh: admin@hotel.com">
+              </div>
+            </div>
+
+            <div>
+              <label for="login-password" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Kata Sandi</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                  <i data-lucide="lock" class="w-4 h-4"></i>
+                </span>
+                <input type="password" id="login-password" required class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all-300 text-sm" placeholder="••••••••">
+              </div>
+            </div>
+
+            <div id="login-error-msg" class="hidden flex items-center space-x-2 text-rose-600 bg-rose-50 border border-rose-100 p-3 rounded-lg text-xs font-medium">
+              <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+              <span id="login-error-text">Email atau password salah!</span>
+            </div>
+
+            <button type="submit" id="btn-login" class="w-full bg-indigo-950 hover:bg-indigo-900 text-amber-400 hover:text-amber-300 py-3 rounded-lg font-semibold text-sm transition-all duration-200 flex items-center justify-center space-x-2 shadow-lg shadow-indigo-950/20">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>Masuk Sistem</span>
+            </button>
+          </form>
+
+          <!-- Quick Access inside Login Box -->
+          <div class="bg-slate-50 border-t border-slate-100 p-5 text-center">
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Login Cepat (Uji QA)</p>
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btn-quick-admin" onclick="fillCredentials('admin@hotel.com', 'admin123')" class="bg-white hover:bg-indigo-50 border border-slate-200 text-slate-700 text-xs py-2 px-3 rounded-lg shadow-sm font-medium transition-all-300 flex items-center justify-center space-x-1">
+                <span class="w-2 h-2 rounded-full bg-indigo-600 inline-block mr-1"></span>
+                <span>Role: Admin</span>
+              </button>
+              <button id="btn-quick-tamu" onclick="fillCredentials('tamu@gmail.com', 'tamu123')" class="bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 text-xs py-2 px-3 rounded-lg shadow-sm font-medium transition-all-300 flex items-center justify-center space-x-1">
+                <span class="w-2 h-2 rounded-full bg-amber-500 inline-block mr-1"></span>
+                <span>Role: Tamu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SEARCH & FILTER PANEL (Both Roles, Hidden when not Logged In) ==================== -->
+        <div id="search-filter-section" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-6">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center space-x-3 w-full md:w-auto">
+              <div class="bg-amber-500/10 text-amber-700 p-2 rounded-lg">
+                <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm">Pencarian & Penyaringan Kamar</h3>
+                <p class="text-xs text-slate-400">Temukan kamar berdasarkan nomor dan jenis tipe</p>
+              </div>
+            </div>
+
+            <!-- Inputs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto md:flex-grow max-w-xl">
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <i data-lucide="hash" class="w-4 h-4"></i>
+                </span>
+                <input type="text" id="search-room-number" oninput="triggerFilter()" class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200 text-xs" placeholder="Cari nomor kamar...">
+              </div>
+
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <i data-lucide="bed-double" class="w-4 h-4"></i>
+                </span>
+                <select id="filter-room-type" onchange="triggerFilter()" class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200 text-xs appearance-none bg-white">
+                  <option value="All">Semua Tipe Kamar</option>
+                  <option value="Standard">Standard</option>
+                  <option value="Deluxe">Deluxe</option>
+                  <option value="Suite">Suite</option>
+                  <option value="Family">Family</option>
+                </select>
+                <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 2. ADMIN DASHBOARD ==================== -->
+        <div id="admin-dashboard" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-serif font-bold text-slate-900">Dashboard Manajemen Kamar</h2>
+              <p class="text-xs text-slate-500">Form penambahan, pembaruan, dan penghapusan data kamar hotel</p>
+            </div>
+            <span class="bg-indigo-100 text-indigo-800 text-xs font-mono font-medium px-2.5 py-1 rounded-full border border-indigo-200">ADMIN MODE</span>
+          </div>
+
+          <!-- METRIK RINGKASAN DATA -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2" id="admin-stats-grid">
+            <!-- Card 1: Total Kamar -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center space-x-4">
+              <div class="p-3 bg-indigo-50 text-indigo-900 rounded-xl">
+                <i data-lucide="hotel" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 block uppercase tracking-wider font-bold">Total Kamar</span>
+                <span id="stat-total-rooms" class="text-xl font-bold font-mono text-slate-900">0</span>
+              </div>
+            </div>
+
+            <!-- Card 2: Kamar Tersedia -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center space-x-4">
+              <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                <i data-lucide="check-circle" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 block uppercase tracking-wider font-bold">Kamar Tersedia</span>
+                <span id="stat-available-rooms" class="text-xl font-bold font-mono text-slate-900">0</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Total Estimasi Pendapatan -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center space-x-4">
+              <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                <i data-lucide="dollar-sign" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 block uppercase tracking-wider font-bold">Estimasi Pendapatan</span>
+                <span id="stat-estimated-revenue" class="text-xl font-bold font-mono text-slate-900">Rp 0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two Column Layout for Admin -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Side: CRUD Form -->
+            <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 self-start">
+              <div class="flex items-center space-x-2 pb-4 mb-4 border-b border-slate-100">
+                <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-900" id="form-icon"></i>
+                <h3 id="room-form-title" class="font-bold text-slate-800 text-sm">Tambah Kamar Baru</h3>
+              </div>
+
+              <form id="form-room" onsubmit="handleSaveRoom(event)" class="space-y-4">
+                <input type="hidden" id="room-id-hidden">
+
+                <div>
+                  <label for="input-room-number" class="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Nomor Kamar *</label>
+                  <input type="text" id="input-room-number" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500" placeholder="Contoh: 101, 204">
+                </div>
+
+                <div>
+                  <label for="input-room-type" class="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Tipe Kamar *</label>
+                  <select id="input-room-type" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 bg-white">
+                    <option value="Standard">Standard</option>
+                    <option value="Deluxe">Deluxe</option>
+                    <option value="Suite">Suite</option>
+                    <option value="Family">Family</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="input-room-price" class="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Harga per Malam (IDR) *</label>
+                  <input type="number" id="input-room-price" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500" placeholder="Misal: 350000">
+                  <!-- VALIDATION ERROR 3 DISPLAY -->
+                  <p id="error-room-price" class="hidden text-rose-600 text-[10px] font-semibold mt-1 flex items-center">
+                    <i data-lucide="alert-triangle" class="w-3 h-3 mr-1"></i>
+                    <span>Nominal harga harus berupa angka bulat positif!</span>
+                  </p>
+                </div>
+
+                <div>
+                  <label for="input-room-status" class="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Status Awal</label>
+                  <select id="input-room-status" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 bg-white">
+                    <option value="Available">Available (Tersedia)</option>
+                    <option value="Maintenance">Maintenance (Perbaikan)</option>
+                    <option value="Booked">Booked (Terpesan)</option>
+                  </select>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                  <button type="submit" id="btn-save-room" class="flex-grow bg-indigo-950 hover:bg-indigo-900 text-amber-400 py-2.5 rounded-lg text-xs font-semibold transition-all-300 flex items-center justify-center space-x-1">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span id="btn-save-room-text">Simpan Kamar</span>
+                  </button>
+                  <button type="button" id="btn-cancel-edit-room" onclick="resetRoomForm()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-600 py-2.5 px-3 rounded-lg text-xs font-semibold transition-all-300">
+                    Batal
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Right Side: Rooms Table (Admin Control) -->
+            <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">Daftar Inventaris Kamar</h3>
+                <span id="room-count-badge" class="bg-indigo-50 text-indigo-700 text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold"></span>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      <th class="py-3 px-4">No. Kamar</th>
+                      <th class="py-3 px-4">Tipe</th>
+                      <th class="py-3 px-4">Harga / Malam</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-rooms-table" class="divide-y divide-slate-100 text-xs">
+                    <!-- Dynamic content will be injected here -->
+                  </tbody>
+                </table>
+              </div>
+              <div id="admin-empty-state" class="hidden p-12 text-center">
+                <i data-lucide="inbox" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+                <p class="text-sm text-slate-400 font-medium">Belum ada data kamar terdaftar atau hasil pencarian nihil.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- New Booking History Section -->
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mt-6" id="admin-reservations-section">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-950 text-white">
+              <div class="flex items-center space-x-2">
+                <i data-lucide="history" class="w-5 h-5 text-amber-400"></i>
+                <h3 class="font-bold text-sm">Daftar Riwayat Reservasi Tamu</h3>
+              </div>
+              <span id="admin-reservation-count-badge" class="bg-amber-500 text-indigo-950 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full">0 Reservasi</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    <th class="py-3 px-4">ID Pemesanan</th>
+                    <th class="py-3 px-4">No. Kamar</th>
+                    <th class="py-3 px-4">Nama Tamu</th>
+                    <th class="py-3 px-4">Tanggal Check-In</th>
+                    <th class="py-3 px-4">Tanggal Check-Out</th>
+                    <th class="py-3 px-4">Total Bayar</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-reservations-table" class="divide-y divide-slate-100 text-xs">
+                  <!-- Dynamic content will be injected here -->
+                </tbody>
+              </table>
+            </div>
+
+            <div id="admin-reservations-empty-state" class="hidden p-12 text-center">
+              <i data-lucide="calendar" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+              <p class="text-sm text-slate-400 font-medium">Belum ada riwayat reservasi tamu.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 3. TAMU DASHBOARD ==================== -->
+        <div id="tamu-dashboard" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-serif font-bold text-slate-900">Katalog Reservasi Kamar</h2>
+              <p class="text-xs text-slate-500">Pilih kamar hotel terbaik dan pesan sesuai tanggal keinginan Anda</p>
+            </div>
+            <span class="bg-amber-100 text-amber-800 text-xs font-mono font-medium px-2.5 py-1 rounded-full border border-amber-200">GUEST MODE</span>
+          </div>
+
+          <!-- Rooms Card Grid -->
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center">
+              <span class="w-1.5 h-4 bg-amber-500 rounded-full inline-block mr-2"></span>
+              Pilih Kamar yang Tersedia
+            </h3>
+            
+            <div id="tamu-rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <!-- Dynamic Room Cards Inject -->
+            </div>
+
+            <div id="tamu-empty-state" class="hidden bg-white border border-slate-200 rounded-2xl p-12 text-center">
+              <i data-lucide="hotel" class="w-12 h-12 text-slate-300 mx-auto mb-2"></i>
+              <p class="text-sm text-slate-400 font-medium">Maaf, saat ini tidak ada kamar yang cocok dengan kriteria pencarian Anda.</p>
+            </div>
+          </div>
+
+          <!-- Active Bookings/Reservations table -->
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mt-8">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-950 text-white">
+              <div class="flex items-center space-x-2">
+                <i data-lucide="calendar-check-2" class="w-5 h-5 text-amber-400"></i>
+                <h3 class="font-bold text-sm">Riwayat & Daftar Pemesanan Saya</h3>
+              </div>
+              <span id="reservation-count-badge" class="bg-amber-500 text-indigo-950 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full">0 Pemesanan</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    <th class="py-3 px-4">ID Pemesanan</th>
+                    <th class="py-3 px-4">No. Kamar</th>
+                    <th class="py-3 px-4">Pemesan</th>
+                    <th class="py-3 px-4">Check-In</th>
+                    <th class="py-3 px-4">Check-Out</th>
+                    <th class="py-3 px-4">Tamu</th>
+                    <th class="py-3 px-4">Total Biaya</th>
+                    <th class="py-3 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tamu-reservations-table" class="divide-y divide-slate-100 text-xs">
+                  <!-- Dynamic content will be injected here -->
+                </tbody>
+              </table>
+            </div>
+
+            <div id="reservations-empty-state" class="hidden p-12 text-center">
+              <i data-lucide="calendar" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+              <p class="text-sm text-slate-400 font-medium">Anda belum melakukan pemesanan kamar apa pun.</p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT SIDE: QA & AUTOMATION TEST CHOP-LIST PANEL -->
+      <aside class="lg:w-1/4 flex-shrink-0">
+        <div class="bg-indigo-900 text-indigo-100 rounded-2xl shadow-lg border border-indigo-950 overflow-hidden sticky top-28">
+          <div class="bg-indigo-950 p-5 border-b border-indigo-900/60 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="flask-conical" class="w-5 h-5 text-amber-400"></i>
+              <h3 class="font-bold font-serif text-sm tracking-wide text-white">Panduan Pengujian QA</h3>
+            </div>
+            <span class="bg-emerald-500/20 text-emerald-400 text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-emerald-500/30">TEST READY</span>
+          </div>
+
+          <div class="p-5 space-y-6">
+            <!-- Info Summary -->
+            <div>
+              <p class="text-xs text-indigo-200 leading-relaxed">
+                Halaman ini dilengkapi dengan <span class="text-amber-400 font-semibold">Id & Class spesifik</span> untuk memudahkan pengujian otomatisasi dengan <span class="text-white font-semibold">TestSprite</span> atau Selenium.
+              </p>
+            </div>
+
+            <!-- Credentials table -->
+            <div class="space-y-2.5">
+              <h4 class="text-[10px] font-bold text-amber-400 uppercase tracking-widest flex items-center">
+                <i data-lucide="users" class="w-3.5 h-3.5 mr-1"></i>
+                Kredensial Dummy
+              </h4>
+              <div class="space-y-2 text-xs">
+                <!-- Admin item -->
+                <div class="bg-indigo-950/60 p-3 rounded-lg border border-indigo-800 flex flex-col justify-between">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-mono font-bold text-indigo-300">Admin (Kelola Kamar)</span>
+                    <button onclick="fillCredentials('admin@hotel.com', 'admin123')" class="text-[10px] bg-indigo-800 hover:bg-amber-500 hover:text-indigo-950 px-2 py-0.5 rounded transition-all-300">Gunakan</button>
+                  </div>
+                  <div class="space-y-0.5 font-mono text-[10px] text-indigo-200">
+                    <p><strong class="text-slate-400">Email:</strong> admin@hotel.com</p>
+                    <p><strong class="text-slate-400">Pass:</strong> admin123</p>
+                  </div>
+                </div>
+
+                <!-- Guest item -->
+                <div class="bg-indigo-950/60 p-3 rounded-lg border border-indigo-800 flex flex-col justify-between">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-mono font-bold text-amber-400">Tamu (Booking Kamar)</span>
+                    <button onclick="fillCredentials('tamu@gmail.com', 'tamu123')" class="text-[10px] bg-indigo-800 hover:bg-amber-500 hover:text-indigo-950 px-2 py-0.5 rounded transition-all-300">Gunakan</button>
+                  </div>
+                  <div class="space-y-0.5 font-mono text-[10px] text-indigo-200">
+                    <p><strong class="text-slate-400">Email:</strong> tamu@gmail.com</p>
+                    <p><strong class="text-slate-400">Pass:</strong> tamu123</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Validations list to check -->
+            <div class="space-y-3 pt-2 border-t border-indigo-850">
+              <h4 class="text-[10px] font-bold text-amber-400 uppercase tracking-widest flex items-center">
+                <i data-lucide="check-square" class="w-3.5 h-3.5 mr-1"></i>
+                Validasi Wajib untuk Diuji
+              </h4>
+              <ul class="space-y-2.5 text-xs text-indigo-200">
+                <li class="flex items-start space-x-2">
+                  <div class="mt-0.5 text-amber-400 flex-shrink-0"><i data-lucide="calendar" class="w-3.5 h-3.5"></i></div>
+                  <div>
+                    <strong class="text-white block text-[11px]">Validasi 1: Logika Tanggal</strong>
+                    Tanggal check-out tidak boleh sebelum/sama dengan check-in pada formulir booking Tamu.
+                  </div>
+                </li>
+                <li class="flex items-start space-x-2">
+                  <div class="mt-0.5 text-amber-400 flex-shrink-0"><i data-lucide="users-2" class="w-3.5 h-3.5"></i></div>
+                  <div>
+                    <strong class="text-white block text-[11px]">Validasi 2: Batas Tamu</strong>
+                    Kapasitas booking tidak boleh 0, negatif, atau melebihi 4 orang.
+                  </div>
+                </li>
+                <li class="flex items-start space-x-2">
+                  <div class="mt-0.5 text-amber-400 flex-shrink-0"><i data-lucide="binary" class="w-3.5 h-3.5"></i></div>
+                  <div>
+                    <strong class="text-white block text-[11px]">Validasi 3: Format Angka Harga</strong>
+                    Harga kamar Admin harus bernilai positif dan angka bulat utuh.
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Database controller -->
+            <div class="pt-4 border-t border-indigo-850 flex gap-2">
+              <button onclick="resetToDefaultData()" class="w-full bg-slate-800/60 hover:bg-rose-900 border border-indigo-800 hover:border-rose-700 text-rose-300 hover:text-white py-2 px-3 rounded-lg text-[11px] font-medium font-mono tracking-wide transition-all-300 flex items-center justify-center space-x-1.5">
+                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                <span>Reset Data Uji</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </aside>
+
+    </main>
+
+    <!-- ==================== BOOKING MODAL (Pop-up Form) ==================== -->
+    <div id="booking-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+      <!-- Backdrop -->
+      <div class="absolute inset-0 bg-indigo-950/60 backdrop-blur-sm" onclick="closeBookingModal()"></div>
+      
+      <!-- Modal Content -->
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full relative z-10 overflow-hidden transform scale-100 transition-all duration-300">
+        <!-- Header -->
+        <div class="bg-indigo-950 p-6 text-white relative">
+          <button onclick="closeBookingModal()" id="btn-close-booking" class="absolute top-5 right-5 text-indigo-200 hover:text-white transition-all-300">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+          <div class="flex items-center space-x-3 mb-2">
+            <i data-lucide="key-round" class="w-6 h-6 text-amber-400"></i>
+            <h3 class="text-lg font-serif font-bold text-amber-100">Reservasi Kamar</h3>
+          </div>
+          <p class="text-xs text-indigo-200">Formulir pemesanan resmi Kamar <span id="booking-room-number" class="font-bold text-amber-300"></span></p>
+        </div>
+
+        <!-- Form Body -->
+        <form id="form-booking" onsubmit="submitBooking(event)" class="p-6 space-y-4">
+          <!-- Room info cards -->
+          <div class="bg-slate-50 border border-slate-100 p-3 rounded-lg grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span class="text-slate-400 block uppercase tracking-wider text-[9px] font-bold">Tipe Kamar</span>
+              <span id="booking-room-type" class="font-semibold text-indigo-950"></span>
+            </div>
+            <div>
+              <span class="text-slate-400 block uppercase tracking-wider text-[9px] font-bold">Harga per Malam</span>
+              <span id="booking-room-price" class="font-semibold text-indigo-950"></span>
+            </div>
+          </div>
+
+          <!-- Guest Name -->
+          <div>
+            <label for="input-booking-name" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Nama Pemesan *</label>
+            <input type="text" id="input-booking-name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500" placeholder="Masukkan nama tamu">
+          </div>
+
+          <!-- Dates Grid -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="input-booking-checkin" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Tanggal Check-In *</label>
+              <input type="date" id="input-booking-checkin" required onchange="calculateBookingTotal()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500">
+            </div>
+            <div>
+              <label for="input-booking-checkout" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Tanggal Check-Out *</label>
+              <input type="date" id="input-booking-checkout" required onchange="calculateBookingTotal()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500">
+            </div>
+          </div>
+          <!-- VALIDATION ERROR 1 DISPLAY -->
+          <p id="error-booking-dates" class="hidden text-rose-600 text-[10px] font-semibold flex items-center">
+            <i data-lucide="alert-triangle" class="w-3 h-3 mr-1"></i>
+            <span>Tanggal Check-out harus setelah Tanggal Check-in!</span>
+          </p>
+
+          <!-- Guest Count -->
+          <div>
+            <label for="input-booking-guests" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Jumlah Tamu *</label>
+            <input type="number" id="input-booking-guests" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500" placeholder="Maksimal 4 orang">
+            <!-- VALIDATION ERROR 2 DISPLAY -->
+            <p id="error-booking-guests" class="hidden text-rose-600 text-[10px] font-semibold mt-1 flex items-center">
+              <i data-lucide="alert-triangle" class="w-3 h-3 mr-1"></i>
+              <span>Jumlah tamu harus bernilai 1 sampai 4 orang!</span>
+            </p>
+          </div>
+
+          <!-- Dynamic Total Price Summary -->
+          <div class="bg-indigo-50 border border-indigo-100/60 p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-indigo-900/60 block text-[10px] uppercase font-bold tracking-wider">Estimasi Total Biaya</span>
+              <span id="booking-nights" class="text-[10px] text-slate-500">Silakan tentukan tanggal</span>
+            </div>
+            <div class="text-right">
+              <span id="booking-total-price" class="text-lg font-mono font-bold text-indigo-950">IDR 0</span>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <div class="pt-2">
+            <button type="submit" id="btn-submit-booking" class="w-full bg-indigo-950 hover:bg-indigo-900 text-amber-400 py-3 rounded-lg text-xs font-semibold transition-all-300 flex items-center justify-center space-x-2 shadow-lg shadow-indigo-950/20">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+              <span>Konfirmasi & Bayar Reservasi</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== DELETE CONFIRMATION MODAL ==================== -->
+    <div id="delete-confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+      <!-- Backdrop -->
+      <div class="absolute inset-0 bg-indigo-950/60 backdrop-blur-sm shadow-xl" onclick="closeDeleteModal()"></div>
+      
+      <!-- Modal Content -->
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full relative z-10 overflow-hidden transform scale-95 transition-all duration-300">
+        <div class="p-6 text-center">
+          <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-rose-100 text-rose-600 mb-4">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-lg font-serif font-bold text-slate-900 mb-2">Hapus Kamar</h3>
+          <p class="text-xs text-slate-500 mb-6 leading-relaxed">Apakah Anda yakin ingin menghapus Kamar <span id="delete-room-num-display" class="font-bold text-indigo-950"></span> dari sistem? Tindakan ini tidak dapat dibatalkan.</p>
+          
+          <input type="hidden" id="delete-room-id-hidden">
+
+          <div class="flex space-x-3">
+            <button type="button" onclick="closeDeleteModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-lg text-xs font-semibold transition-all-300">
+              Batal
+            </button>
+            <button type="button" id="btn-confirm-delete" onclick="executeDeleteRoom()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-lg text-xs font-semibold transition-all-300 flex items-center justify-center space-x-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Yes, Delete Room</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-indigo-950 border-t border-indigo-900 py-6 text-center text-xs text-indigo-300/80 mt-12">
+      <div class="max-w-7xl mx-auto px-4">
+        <p>&copy; 2026 Grand Imperial Hotel. Dioptimalkan untuk Simulasi QA & Pengujian Automation TestSprite.</p>
+        <p class="mt-1 text-[10px] font-mono text-indigo-400/60">Tugas Praktikum Rekayasa Perangkat Lunak & Jaminan Kualitas (QA)</p>
+      </div>
+    </footer>
+
+    <!-- ==================== VANILLA JAVASCRIPT LOGIC ==================== -->
+    <script>
+      // ==================== STATE MANAGEMENT & MOCK DATABASE ====================
+      const DEFAULT_ROOMS = [
+        { id: "1", roomNumber: "101", type: "Standard", price: 350000, status: "Available" },
+        { id: "2", roomNumber: "202", type: "Deluxe", price: 600000, status: "Available" },
+        { id: "3", roomNumber: "303", type: "Suite", price: 1200000, status: "Available" },
+        { id: "4", roomNumber: "404", type: "Family", price: 950000, status: "Available" },
+        { id: "5", roomNumber: "505", type: "Suite", price: 1500000, status: "Maintenance" }
+      ];
+
+      const DEFAULT_RESERVATIONS = [
+        {
+          id: "RSV-9842",
+          roomNumber: "202",
+          customerName: "Najwa Dewi",
+          checkIn: "2026-07-01",
+          checkOut: "2026-07-03",
+          guests: 2,
+          totalPrice: 1200000,
+          status: "Confirmed"
+        }
+      ];
+
+      let rooms = [];
+      let reservations = [];
+      let currentUser = null;
+      let activeBookingRoom = null; // Storing the room object currently being booked
+      let apiModeActive = false; // Flag to check if we can successfully reach the PHP/MySQL API
+
+      // Auto-detect if we can communicate with api.php (MySQL Database)
+      async function detectDatabaseMode() {
+        try {
+          const response = await fetch("api.php?action=get_rooms");
+          if (response.ok) {
+            const result = await response.json();
+            if (result && result.success) {
+              apiModeActive = true;
+              console.log("MySQL/PHP API Detected! Running in Database Connected Mode.");
+            }
+          }
+        } catch (e) {
+          console.warn("API detection failed. Using LocalStorage Simulation Mode.", e);
+        }
+        updateDbStatusUI();
+        await initData();
+      }
+
+      function updateDbStatusUI() {
+        const badge = document.getElementById("db-status-badge");
+        const dot = document.getElementById("db-status-dot");
+        const text = document.getElementById("db-status-text");
+
+        if (!badge) return;
+
+        if (apiModeActive) {
+          badge.className = "inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+          text.innerText = "MySQL/PHP Active";
+        } else {
+          badge.className = "inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/30";
+          dot.className = "w-2 h-2 rounded-full bg-amber-400";
+          text.innerText = "Simulation Mode (LocalStorage)";
+        }
+      }
+
+      // Initialize App Data
+      async function initData() {
+        // Check Session
+        const session = sessionStorage.getItem("hotel_session");
+        if (session) {
+          currentUser = JSON.parse(session);
+        } else {
+          currentUser = null;
+        }
+
+        if (apiModeActive) {
+          try {
+            // Load Rooms from API
+            const resRooms = await fetch("api.php?action=get_rooms");
+            const dataRooms = await resRooms.json();
+            if (dataRooms.success) {
+              rooms = dataRooms.data;
+            } else {
+              rooms = [...DEFAULT_ROOMS];
+            }
+
+            // Load Reservations from API
+            const resReservations = await fetch("api.php?action=get_reservations");
+            const dataReservations = await resReservations.json();
+            if (dataReservations.success) {
+              reservations = dataReservations.data;
+            } else {
+              reservations = [...DEFAULT_RESERVATIONS];
+            }
+          } catch (e) {
+            console.error("Gagal meload data dari PHP API, fallback ke localStorage", e);
+            loadFromLocalStorage();
+          }
+        } else {
+          loadFromLocalStorage();
+        }
+
+        renderApp();
+      }
+
+      function loadFromLocalStorage() {
+        // Load Rooms from localStorage or use Defaults
+        const storedRooms = localStorage.getItem("hotel_rooms") || localStorage.getItem("db_hotel_kamar");
+        if (storedRooms) {
+          rooms = JSON.parse(storedRooms);
+        } else {
+          rooms = [...DEFAULT_ROOMS];
+          localStorage.setItem("hotel_rooms", JSON.stringify(rooms));
+          localStorage.setItem("db_hotel_kamar", JSON.stringify(rooms));
+        }
+
+        // Load Reservations from localStorage or use Defaults
+        const storedReservations = localStorage.getItem("hotel_reservations") || localStorage.getItem("db_hotel_booking");
+        if (storedReservations) {
+          reservations = JSON.parse(storedReservations);
+        } else {
+          reservations = [...DEFAULT_RESERVATIONS];
+          localStorage.setItem("hotel_reservations", JSON.stringify(reservations));
+          localStorage.setItem("db_hotel_booking", JSON.stringify(reservations));
+        }
+      }
+
+      // Reset to default helper (QA panel)
+      async function resetToDefaultData() {
+        if (apiModeActive) {
+          try {
+            const response = await fetch("api.php?action=reset_data", { method: "POST" });
+            const result = await response.json();
+            if (result.success) {
+              showToast("Database MySQL berhasil direset ke data default!", "rotate-ccw", "amber");
+            } else {
+              showToast("Gagal melakukan reset database MySQL", "alert-triangle", "rose");
+            }
+          } catch (e) {
+            console.error(e);
+            showToast("Gagal menghubungi API PHP", "alert-triangle", "rose");
+          }
+        } else {
+          localStorage.removeItem("hotel_rooms");
+          localStorage.removeItem("db_hotel_kamar");
+          localStorage.removeItem("hotel_reservations");
+          localStorage.removeItem("db_hotel_booking");
+          showToast("Database uji berhasil direset ke data default!", "rotate-ccw", "amber");
+        }
+        await initData();
+      }
+
+      // Save arrays to local storage helper (used in LocalStorage mode only)
+      function saveRoomsToStorage() {
+        if (!apiModeActive) {
+          localStorage.setItem("hotel_rooms", JSON.stringify(rooms));
+          localStorage.setItem("db_hotel_kamar", JSON.stringify(rooms));
+        }
+      }
+
+      function saveReservationsToStorage() {
+        if (!apiModeActive) {
+          localStorage.setItem("hotel_reservations", JSON.stringify(reservations));
+          localStorage.setItem("db_hotel_booking", JSON.stringify(reservations));
+        }
+      }
+
+
+      // ==================== RENDERING LOGIC ====================
+      function renderApp() {
+        // Render Lucide icons
+        setTimeout(() => { lucide.createIcons(); }, 50);
+
+        if (!currentUser) {
+          // Show Login Section, Hide dashboards
+          document.getElementById("login-section").classList.remove("hidden");
+          document.getElementById("search-filter-section").classList.add("hidden");
+          document.getElementById("admin-dashboard").classList.add("hidden");
+          document.getElementById("tamu-dashboard").classList.add("hidden");
+          document.getElementById("header-auth-section").classList.add("hidden");
+          return;
+        }
+
+        // Logged In State
+        document.getElementById("login-section").classList.add("hidden");
+        document.getElementById("search-filter-section").classList.remove("hidden");
+        document.getElementById("header-auth-section").classList.remove("hidden");
+
+        // Set User Badge info
+        document.getElementById("user-badge-name").innerText = currentUser.name;
+        document.getElementById("user-badge-role").innerText = currentUser.role === "admin" ? "ROLE: ADMIN" : "ROLE: TAMU";
+
+        // Filter and display depending on active Role
+        if (currentUser.role === "admin") {
+          document.getElementById("admin-dashboard").classList.remove("hidden");
+          document.getElementById("tamu-dashboard").classList.add("hidden");
+          renderAdminRoomsTable();
+          renderAdminReservationsTable();
+        } else {
+          document.getElementById("admin-dashboard").classList.add("hidden");
+          document.getElementById("tamu-dashboard").classList.remove("hidden");
+          renderTamuRoomsGrid();
+          renderTamuReservationsTable();
+        }
+      }
+
+
+      // ==================== AUTHENTICATION LOGIC ====================
+      function fillCredentials(email, password) {
+        document.getElementById("login-email").value = email;
+        document.getElementById("login-password").value = password;
+        // Hide error message if any
+        document.getElementById("login-error-msg").classList.add("hidden");
+      }
+
+      async function handleLogin(event) {
+        event.preventDefault();
+        const email = document.getElementById("login-email").value.trim();
+        const password = document.getElementById("login-password").value.trim();
+        const loginErrorMsg = document.getElementById("login-error-msg");
+
+        if (apiModeActive) {
+          try {
+            const response = await fetch("api.php?action=login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password })
+            });
+            const result = await response.json();
+            if (result.success) {
+              currentUser = { email: result.data.email, name: result.data.name, role: result.data.role };
+              sessionStorage.setItem("hotel_session", JSON.stringify(currentUser));
+              loginErrorMsg.classList.add("hidden");
+              showToast(`Berhasil masuk sebagai ${result.data.name}!`, result.data.role === "admin" ? "shield" : "user", result.data.role === "admin" ? "indigo" : "amber");
+              await initData();
+              
+              // Reset filters
+              document.getElementById("filter-room-type").value = "All";
+              document.getElementById("search-room-number").value = "";
+            } else {
+              document.getElementById("login-error-text").innerText = result.message || "Email atau password salah!";
+              loginErrorMsg.classList.remove("hidden");
+              showToast(result.message || "Kredensial login salah!", "alert-triangle", "rose");
+            }
+          } catch (e) {
+            console.error("Login API Error:", e);
+            showToast("Gagal menghubungi server backend MySQL/PHP!", "alert-triangle", "rose");
+          }
+        } else {
+          // Fallback Local Login
+          if (email === "admin@hotel.com" && password === "admin123") {
+            // Admin Session
+            currentUser = { email: email, name: "Administrator", role: "admin" };
+            sessionStorage.setItem("hotel_session", JSON.stringify(currentUser));
+            loginErrorMsg.classList.add("hidden");
+            showToast("Berhasil masuk sebagai Admin (Mode Simulasi)!", "shield", "indigo");
+            renderApp();
+            // Reset filters
+            document.getElementById("filter-room-type").value = "All";
+            document.getElementById("search-room-number").value = "";
+          } else if (email === "tamu@gmail.com" && password === "tamu123") {
+            // Guest Session
+            currentUser = { email: email, name: "Tamu Kehormatan", role: "tamu" };
+            sessionStorage.setItem("hotel_session", JSON.stringify(currentUser));
+            loginErrorMsg.classList.add("hidden");
+            showToast("Berhasil masuk sebagai Tamu (Mode Simulasi)!", "user", "amber");
+            renderApp();
+            // Reset filters
+            document.getElementById("filter-room-type").value = "All";
+            document.getElementById("search-room-number").value = "";
+          } else {
+            // Show Error
+            document.getElementById("login-error-text").innerText = "Email atau password salah!";
+            loginErrorMsg.classList.remove("hidden");
+            showToast("Kredensial login salah!", "alert-triangle", "rose");
+          }
+        }
+      }
+
+      function logout() {
+        sessionStorage.removeItem("hotel_session");
+        currentUser = null;
+        showToast("Anda telah keluar dari sistem.", "log-out", "slate");
+        // Clear login fields
+        document.getElementById("login-email").value = "";
+        document.getElementById("login-password").value = "";
+        renderApp();
+      }
+
+
+      // ==================== SEARCH & FILTER IMPLEMENTATION ====================
+      function triggerFilter() {
+        if (currentUser.role === "admin") {
+          renderAdminRoomsTable();
+        } else {
+          renderTamuRoomsGrid();
+        }
+      }
+
+      // Filter rooms array helper
+      function getFilteredRooms() {
+        const typeFilter = document.getElementById("filter-room-type").value;
+        const numberQuery = document.getElementById("search-room-number").value.trim().toLowerCase();
+
+        return rooms.filter(room => {
+          const matchType = (typeFilter === "All" || room.type === typeFilter);
+          const matchNumber = room.roomNumber.toLowerCase().includes(numberQuery);
+          return matchType && matchNumber;
+        });
+      }
+
+
+      // ==================== CRUD OPERATIONS (ADMIN ROLE) ====================
+      function renderAdminRoomsTable() {
+        const filtered = getFilteredRooms();
+        const tbody = document.getElementById("admin-rooms-table");
+        const emptyState = document.getElementById("admin-empty-state");
+        const countBadge = document.getElementById("room-count-badge");
+
+        // Always update metrics whenever we render admin rooms table
+        updateAdminMetrics();
+
+        tbody.innerHTML = "";
+        countBadge.innerText = `${filtered.length} Kamar`;
+
+        if (filtered.length === 0) {
+          emptyState.classList.remove("hidden");
+          return;
+        }
+        emptyState.classList.add("hidden");
+
+        filtered.forEach(room => {
+          let statusClass = "bg-amber-50 text-amber-700 border border-amber-100";
+          let statusIcon = "wrench";
+
+          if (room.status === "Available") {
+            statusClass = "bg-emerald-50 text-emerald-700 border border-emerald-100";
+            statusIcon = "check-circle-2";
+          } else if (room.status === "Booked") {
+            statusClass = "bg-blue-50 text-blue-700 border border-blue-100";
+            statusIcon = "calendar-check";
+          }
+
+          const row = document.createElement("tr");
+          row.className = "hover:bg-slate-50 transition-colors duration-150";
+          row.id = `room-row-${room.roomNumber}`;
+          row.innerHTML = `
+            <td class="py-3.5 px-4 font-mono font-bold text-slate-900">${room.roomNumber}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                ${room.type}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 font-mono font-medium text-slate-700">Rp ${formatRupiah(room.price)}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide uppercase ${statusClass}">
+                <i data-lucide="${statusIcon}" class="w-3 h-3"></i>
+                <span>${room.status}</span>
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center space-x-1">
+                <!-- Toggle Status Button -->
+                <button onclick="toggleRoomStatus('${room.id}')" id="toggle-status-${room.roomNumber}" title="Ubah Status Tersedia / Perbaikan" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all duration-150">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+                <!-- Edit Button -->
+                <button onclick="startEditRoom('${room.id}')" id="edit-room-${room.roomNumber}" title="Edit Detail Kamar" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all duration-150">
+                  <i data-lucide="edit-3" class="w-4 h-4"></i>
+                </button>
+                <!-- Delete Button -->
+                <button onclick="openDeleteModal('${room.id}')" id="delete-room-${room.roomNumber}" title="Hapus Kamar" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all duration-150">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        lucide.createIcons();
+      }
+
+      // ==================== METRICS & BOOKING LOG (ADMIN) ====================
+      function updateAdminMetrics() {
+        // Total Kamar
+        const totalRooms = rooms.length;
+
+        // Kamar Tersedia
+        const availableRooms = rooms.filter(r => r.status === "Available").length;
+
+        // Total Estimasi Pendapatan (Kalkulasi otomatis jumlah harga dari kamar yang berstatus 'Booked')
+        const bookedRoomsRevenue = rooms
+          .filter(r => r.status === "Booked")
+          .reduce((sum, r) => sum + Number(r.price), 0);
+
+        // Update DOM elements
+        const elTotal = document.getElementById("stat-total-rooms");
+        const elAvailable = document.getElementById("stat-available-rooms");
+        const elRevenue = document.getElementById("stat-estimated-revenue");
+
+        if (elTotal) elTotal.innerText = totalRooms;
+        if (elAvailable) elAvailable.innerText = availableRooms;
+        if (elRevenue) elRevenue.innerText = `Rp ${formatRupiah(bookedRoomsRevenue)}`;
+      }
+
+      function renderAdminReservationsTable() {
+        const tbody = document.getElementById("admin-reservations-table");
+        const emptyState = document.getElementById("admin-reservations-empty-state");
+        const countBadge = document.getElementById("admin-reservation-count-badge");
+
+        if (!tbody) return;
+
+        tbody.innerHTML = "";
+        countBadge.innerText = `${reservations.length} Reservasi`;
+
+        if (reservations.length === 0) {
+          emptyState.classList.remove("hidden");
+          return;
+        }
+        emptyState.classList.add("hidden");
+
+        reservations.forEach(res => {
+          const row = document.createElement("tr");
+          row.className = "hover:bg-slate-50 transition-colors duration-150";
+          row.innerHTML = `
+            <td class="py-3.5 px-4 font-mono text-slate-600 font-semibold">${res.id}</td>
+            <td class="py-3.5 px-4 font-mono font-bold text-indigo-950">Kamar ${res.roomNumber}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-700">${res.customerName}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${res.checkIn}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${res.checkOut}</td>
+            <td class="py-3.5 px-4 font-mono font-semibold text-slate-900">Rp ${formatRupiah(res.totalPrice)}</td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        lucide.createIcons();
+      }
+
+      // Admin Save Room (Insert or Update)
+      async function handleSaveRoom(event) {
+        event.preventDefault();
+
+        const idHidden = document.getElementById("room-id-hidden").value;
+        const roomNum = document.getElementById("input-room-number").value.trim();
+        const roomType = document.getElementById("input-room-type").value;
+        const priceInput = document.getElementById("input-room-price").value;
+        const status = document.getElementById("input-room-status").value;
+
+        // --- VALIDATION 3 (Format Angka Harga) ---
+        // Price must be a positive integer (not empty, positive, whole number)
+        const parsedPrice = Number(priceInput);
+        const errorPrice = document.getElementById("error-room-price");
+
+        if (!priceInput || isNaN(parsedPrice) || parsedPrice <= 0 || !Number.isInteger(parsedPrice)) {
+          errorPrice.classList.remove("hidden");
+          document.getElementById("input-room-price").classList.add("border-rose-500", "focus:ring-rose-200");
+          showToast("Simpan gagal: Harga kamar harus berupa angka bulat positif!", "alert-triangle", "rose");
+          return;
+        }
+
+        // Hide validation error if input is correct
+        errorPrice.classList.add("hidden");
+        document.getElementById("input-room-price").classList.remove("border-rose-500", "focus:ring-rose-200");
+
+        if (apiModeActive) {
+          try {
+            const payload = {
+              id: idHidden,
+              roomNumber: roomNum,
+              type: roomType,
+              price: parsedPrice,
+              status: status
+            };
+
+            const response = await fetch("api.php?action=save_room", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+
+            if (result.success) {
+              showToast(result.message, "check-circle", "indigo");
+              resetRoomForm();
+              await initData();
+            } else {
+              showToast(result.message, "alert-triangle", "rose");
+            }
+          } catch (e) {
+            console.error(e);
+            showToast("Gagal menyimpan kamar ke database MySQL!", "alert-triangle", "rose");
+          }
+        } else {
+          // Check if room number already exists (only when creating a new room, or editing to a different room number)
+          const duplicate = rooms.find(r => r.roomNumber === roomNum && r.id !== idHidden);
+          if (duplicate) {
+            showToast(`Kamar nomor ${roomNum} sudah terdaftar di sistem!`, "alert-triangle", "rose");
+            return;
+          }
+
+          if (idHidden) {
+            // Edit Mode
+            const roomIdx = rooms.findIndex(r => r.id === idHidden);
+            if (roomIdx !== -1) {
+              rooms[roomIdx] = {
+                ...rooms[roomIdx],
+                roomNumber: roomNum,
+                type: roomType,
+                price: parsedPrice,
+                status: status
+              };
+              showToast(`Kamar nomor ${roomNum} berhasil diperbarui!`, "check-circle", "indigo");
+            }
+          } else {
+            // Create Mode
+            const newRoom = {
+              id: Date.now().toString(),
+              roomNumber: roomNum,
+              type: roomType,
+              price: parsedPrice,
+              status: status
+            };
+            rooms.push(newRoom);
+            showToast(`Kamar nomor ${roomNum} berhasil ditambahkan!`, "plus-circle", "indigo");
+          }
+
+          saveRoomsToStorage();
+          resetRoomForm();
+          renderAdminRoomsTable();
+        }
+      }
+
+      // Load Room Detail into Admin Form for editing
+      function startEditRoom(id) {
+        const room = rooms.find(r => r.id === id);
+        if (!room) return;
+
+        document.getElementById("room-id-hidden").value = room.id;
+        document.getElementById("input-room-number").value = room.roomNumber;
+        document.getElementById("input-room-type").value = room.type;
+        document.getElementById("input-room-price").value = room.price;
+        document.getElementById("input-room-status").value = room.status;
+
+        // Change Title & Button Texts
+        document.getElementById("room-form-title").innerText = `Edit Kamar ${room.roomNumber}`;
+        document.getElementById("btn-save-room-text").innerText = "Simpan Perubahan";
+        document.getElementById("btn-cancel-edit-room").classList.remove("hidden");
+        document.getElementById("form-icon").setAttribute("data-lucide", "edit-3");
+        lucide.createIcons();
+
+        // Scroll form into view gently
+        document.getElementById("form-room").scrollIntoView({ behavior: 'smooth' });
+      }
+
+      // Reset form controls
+      function resetRoomForm() {
+        document.getElementById("room-id-hidden").value = "";
+        document.getElementById("form-room").reset();
+        document.getElementById("room-form-title").innerText = "Tambah Kamar Baru";
+        document.getElementById("btn-save-room-text").innerText = "Simpan Kamar";
+        document.getElementById("btn-cancel-edit-room").classList.add("hidden");
+        document.getElementById("form-icon").setAttribute("data-lucide", "plus-circle");
+        
+        // Hide errors if any
+        document.getElementById("error-room-price").classList.add("hidden");
+        document.getElementById("input-room-price").classList.remove("border-rose-500", "focus:ring-rose-200");
+
+        lucide.createIcons();
+      }
+
+      // ==================== DELETE MODAL LOGIC ====================
+      function openDeleteModal(id) {
+        const room = rooms.find(r => r.id === id);
+        if (!room) return;
+
+        document.getElementById("delete-room-id-hidden").value = id;
+        document.getElementById("delete-room-num-display").innerText = room.roomNumber;
+
+        const modal = document.getElementById("delete-confirm-modal");
+        modal.classList.remove("hidden");
+        setTimeout(() => {
+          modal.querySelector('.bg-white').classList.remove('scale-95');
+        }, 10);
+      }
+
+      function closeDeleteModal() {
+        const modal = document.getElementById("delete-confirm-modal");
+        modal.querySelector('.bg-white').classList.add('scale-95');
+        setTimeout(() => {
+          modal.classList.add("hidden");
+        }, 150);
+      }
+
+      function executeDeleteRoom() {
+        const id = document.getElementById("delete-room-id-hidden").value;
+        if (!id) return;
+
+        hapusKamar(id);
+        closeDeleteModal();
+      }
+
+      // Delete room data (hapusKamar)
+      async function hapusKamar(id) {
+        if (apiModeActive) {
+          try {
+            const response = await fetch("api.php?action=delete_room", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id })
+            });
+            const result = await response.json();
+
+            if (result.success) {
+              showToast(result.message, "trash-2", "amber");
+              const idHidden = document.getElementById("room-id-hidden").value;
+              if (idHidden === id) {
+                resetRoomForm();
+              }
+              await initData();
+            } else {
+              showToast(result.message, "alert-triangle", "rose");
+            }
+          } catch (e) {
+            console.error(e);
+            showToast("Gagal menghapus kamar dari API PHP!", "alert-triangle", "rose");
+          }
+        } else {
+          const room = rooms.find(r => r.id === id);
+          if (!room) return;
+
+          rooms = rooms.filter(r => r.id !== id);
+          
+          // Save to both required storage keys
+          localStorage.setItem("hotel_rooms", JSON.stringify(rooms));
+          localStorage.setItem("db_hotel_kamar", JSON.stringify(rooms));
+
+          showToast(`Kamar ${room.roomNumber} berhasil dihapus.`, "trash-2", "amber");
+          
+          // If we were editing this room, reset the form
+          const idHidden = document.getElementById("room-id-hidden").value;
+          if (idHidden === id) {
+            resetRoomForm();
+          }
+          
+          // Render changes dynamically on both dashboards
+          renderAdminRoomsTable();
+          renderTamuRoomsGrid();
+        }
+      }
+
+      // Alias fallback for compatibility
+      function deleteRoom(id) {
+        hapusKamar(id);
+      }
+
+      // Fast toggle room status (Available / Maintenance / Booked)
+      async function toggleRoomStatus(id) {
+        if (apiModeActive) {
+          try {
+            const response = await fetch("api.php?action=toggle_status", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id })
+            });
+            const result = await response.json();
+
+            if (result.success) {
+              showToast(result.message, "refresh-cw", "indigo");
+              await initData();
+            } else {
+              showToast(result.message, "alert-triangle", "rose");
+            }
+          } catch (e) {
+            console.error(e);
+            showToast("Gagal mengubah status kamar via API PHP!", "alert-triangle", "rose");
+          }
+        } else {
+          const roomIdx = rooms.findIndex(r => r.id === id);
+          if (roomIdx !== -1) {
+            const oldStatus = rooms[roomIdx].status;
+            let newStatus = "Available";
+            if (oldStatus === "Available") {
+              newStatus = "Maintenance";
+            } else if (oldStatus === "Maintenance") {
+              newStatus = "Available";
+            } else if (oldStatus === "Booked") {
+              newStatus = "Available";
+            }
+            rooms[roomIdx].status = newStatus;
+            saveRoomsToStorage();
+            showToast(`Status Kamar ${rooms[roomIdx].roomNumber} diubah ke ${newStatus}`, "refresh-cw", "indigo");
+            renderAdminRoomsTable();
+          }
+        }
+      }
+
+
+      // ==================== TAMU INTERACTIONS & RESERVATIONS (TAMU ROLE) ====================
+      function renderTamuRoomsGrid() {
+        const filtered = getFilteredRooms();
+        const grid = document.getElementById("tamu-rooms-grid");
+        const emptyState = document.getElementById("tamu-empty-state");
+
+        grid.innerHTML = "";
+
+        if (filtered.length === 0) {
+          emptyState.classList.remove("hidden");
+          return;
+        }
+        emptyState.classList.add("hidden");
+
+        filtered.forEach(room => {
+          const isAvailable = room.status === "Available";
+          
+          // Render SVG badges corresponding to Room Types for dynamic look
+          let badgeColor = "bg-indigo-100 text-indigo-700";
+          let roomDescription = "";
+          let iconSvg = "bed-double";
+
+          if (room.type === "Standard") {
+            badgeColor = "bg-slate-100 text-slate-700 border-slate-200";
+            roomDescription = "Kamar nyaman dengan fasilitas dasar lengkap, Wi-Fi gratis, dan AC dingin.";
+            iconSvg = "bed";
+          } else if (room.type === "Deluxe") {
+            badgeColor = "bg-blue-100 text-blue-700 border-blue-200";
+            roomDescription = "Kamar luas dengan pemandangan kota, minibar, TV layar lebar, dan sarapan.";
+            iconSvg = "star";
+          } else if (room.type === "Suite") {
+            badgeColor = "bg-amber-100 text-amber-700 border-amber-200";
+            roomDescription = "Kemewahan terbaik, ruang tamu terpisah, bathtub elegan, dan welcome drink premium.";
+            iconSvg = "award";
+          } else if (room.type === "Family") {
+            badgeColor = "bg-emerald-100 text-emerald-700 border-emerald-200";
+            roomDescription = "Pilihan ideal untuk keluarga, 2 tempat tidur King-size, dan dekat kolam renang.";
+            iconSvg = "users";
+          }
+
+          const card = document.createElement("div");
+          card.className = "bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between";
+          card.innerHTML = `
+            <div>
+              <!-- Visual Banner for Rooms -->
+              <div class="h-32 bg-indigo-950 p-4 relative flex flex-col justify-between text-white overflow-hidden">
+                <div class="absolute inset-0 bg-[radial-gradient(#e2e8f0_0.75px,transparent_0.75px)] [background-size:12px_12px] opacity-10"></div>
+                
+                <div class="flex items-center justify-between z-10">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-widest uppercase bg-indigo-900/80 text-amber-300 border border-amber-500/30">
+                    ROOM ${room.roomNumber}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ${badgeColor} border">
+                    ${room.type}
+                  </span>
+                </div>
+
+                <div class="z-10 flex items-center space-x-2 text-white/90">
+                  <i data-lucide="${iconSvg}" class="w-5 h-5 text-amber-400"></i>
+                  <p class="font-serif text-lg font-bold">Imperial ${room.type}</p>
+                </div>
+              </div>
+
+              <!-- Details -->
+              <div class="p-5 space-y-3">
+                <p class="text-xs text-slate-400 leading-relaxed">${roomDescription}</p>
+                
+                <div class="flex items-center justify-between pt-2">
+                  <div>
+                    <span class="text-[9px] text-slate-400 block uppercase tracking-wider font-bold">Tarif Kamar</span>
+                    <span class="text-base font-mono font-bold text-slate-900">Rp ${formatRupiah(room.price)} <span class="text-[10px] text-slate-400 font-sans font-normal">/ malam</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Booking Action -->
+            <div class="p-5 pt-0 border-t border-slate-50">
+              ${room.status === "Available" 
+                ? `<button onclick="openBookingModal('${room.id}')" id="book-room-${room.roomNumber}" class="w-full bg-indigo-950 hover:bg-indigo-900 text-amber-400 hover:text-amber-300 py-2 rounded-lg text-xs font-semibold transition-all-300 flex items-center justify-center space-x-1">
+                     <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                     <span>Pesan Kamar Sekarang</span>
+                   </button>`
+                : room.status === "Booked"
+                ? `<button disabled class="w-full bg-blue-50 text-blue-500 py-2 rounded-lg text-xs font-semibold cursor-not-allowed flex items-center justify-center space-x-1 border border-blue-100">
+                     <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                     <span>Sudah Terpesan (Booked)</span>
+                   </button>`
+                : `<button disabled class="w-full bg-slate-100 text-slate-400 py-2 rounded-lg text-xs font-medium cursor-not-allowed flex items-center justify-center space-x-1">
+                     <i data-lucide="lock" class="w-4 h-4"></i>
+                     <span>Dalam Perbaikan (Maintenance)</span>
+                   </button>`
+              }
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        lucide.createIcons();
+      }
+
+      function renderTamuReservationsTable() {
+        const tbody = document.getElementById("tamu-reservations-table");
+        const emptyState = document.getElementById("reservations-empty-state");
+        const countBadge = document.getElementById("reservation-count-badge");
+
+        tbody.innerHTML = "";
+        countBadge.innerText = `${reservations.length} Pemesanan`;
+
+        if (reservations.length === 0) {
+          emptyState.classList.remove("hidden");
+          return;
+        }
+        emptyState.classList.add("hidden");
+
+        reservations.forEach(res => {
+          const row = document.createElement("tr");
+          row.className = "hover:bg-slate-50 transition-colors duration-150";
+          row.innerHTML = `
+            <td class="py-3.5 px-4 font-mono text-slate-600 font-semibold">${res.id}</td>
+            <td class="py-3.5 px-4 font-mono font-bold text-indigo-950">Kamar ${res.roomNumber}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-700">${res.customerName}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${res.checkIn}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${res.checkOut}</td>
+            <td class="py-3.5 px-4 font-mono">${res.guests} Orang</td>
+            <td class="py-3.5 px-4 font-mono font-semibold text-slate-900">Rp ${formatRupiah(res.totalPrice)}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="cancelBooking('${res.id}')" id="cancel-booking-${res.id}" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 px-3 py-1.5 rounded-lg border border-transparent hover:border-rose-100 transition-all duration-150 text-xs font-semibold flex items-center space-x-1 ml-auto">
+                <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                <span>Batalkan</span>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        lucide.createIcons();
+      }
+
+
+      // ==================== BOOKING MODAL LOGIC & VALIDATION ====================
+      function openBookingModal(roomId) {
+        const room = rooms.find(r => r.id === roomId);
+        if (!room) return;
+
+        activeBookingRoom = room;
+
+        // Set UI values
+        document.getElementById("booking-room-number").innerText = room.roomNumber;
+        document.getElementById("booking-room-type").innerText = room.type;
+        document.getElementById("booking-room-price").innerText = `Rp ${formatRupiah(room.price)} / malam`;
+
+        // Clear and preset dates
+        document.getElementById("form-booking").reset();
+        
+        // Auto filled default check-in is today, check-out is tomorrow
+        const todayStr = new Date().toISOString().split('T')[0];
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+        document.getElementById("input-booking-checkin").value = todayStr;
+        document.getElementById("input-booking-checkout").value = tomorrowStr;
+        document.getElementById("input-booking-guests").value = "1";
+
+        // Pre-fill user name
+        document.getElementById("input-booking-name").value = currentUser.name;
+
+        // Clear error text displays
+        document.getElementById("error-booking-dates").classList.add("hidden");
+        document.getElementById("error-booking-guests").classList.add("hidden");
+
+        // Clear input color overrides
+        document.getElementById("input-booking-checkin").classList.remove("border-rose-500", "focus:ring-rose-200");
+        document.getElementById("input-booking-checkout").classList.remove("border-rose-500", "focus:ring-rose-200");
+        document.getElementById("input-booking-guests").classList.remove("border-rose-500", "focus:ring-rose-200");
+
+        calculateBookingTotal();
+
+        // Display Modal
+        const modal = document.getElementById("booking-modal");
+        modal.classList.remove("hidden");
+        setTimeout(() => {
+          modal.querySelector('.bg-white').classList.remove('scale-95');
+        }, 10);
+      }
+
+      function closeBookingModal() {
+        const modal = document.getElementById("booking-modal");
+        modal.querySelector('.bg-white').classList.add('scale-95');
+        setTimeout(() => {
+          modal.classList.add("hidden");
+          activeBookingRoom = null;
+        }, 150);
+      }
+
+      // Calculate nights and dynamic total price live
+      function calculateBookingTotal() {
+        if (!activeBookingRoom) return;
+
+        const checkinVal = document.getElementById("input-booking-checkin").value;
+        const checkoutVal = document.getElementById("input-booking-checkout").value;
+        const totalDisplay = document.getElementById("booking-total-price");
+        const nightsDisplay = document.getElementById("booking-nights");
+
+        if (!checkinVal || !checkoutVal) {
+          totalDisplay.innerText = "IDR 0";
+          nightsDisplay.innerText = "Silakan tentukan tanggal";
+          return;
+        }
+
+        const date1 = new Date(checkinVal);
+        const date2 = new Date(checkoutVal);
+        
+        // Time difference
+        const timeDiff = date2.getTime() - date1.getTime();
+        const nights = Math.ceil(timeDiff / (1000 * 3600 * 24));
+
+        if (nights <= 0) {
+          totalDisplay.innerText = "IDR 0";
+          nightsDisplay.innerText = "Error: Tanggal Check-out tidak valid";
+          return;
+        }
+
+        const totalCost = activeBookingRoom.price * nights;
+        totalDisplay.innerText = `Rp ${formatRupiah(totalCost)}`;
+        nightsDisplay.innerText = `Durasi menginap: ${nights} malam`;
+      }
+
+      // Handle Booking Form Submit
+      async function submitBooking(event) {
+        event.preventDefault();
+
+        if (!activeBookingRoom) return;
+
+        const customerName = document.getElementById("input-booking-name").value.trim();
+        const checkIn = document.getElementById("input-booking-checkin").value;
+        const checkOut = document.getElementById("input-booking-checkout").value;
+        const guestsVal = document.getElementById("input-booking-guests").value;
+
+        const errorDates = document.getElementById("error-booking-dates");
+        const errorGuests = document.getElementById("error-booking-guests");
+
+        // Clear error decorations
+        errorDates.classList.add("hidden");
+        errorGuests.classList.add("hidden");
+        document.getElementById("input-booking-checkin").classList.remove("border-rose-500");
+        document.getElementById("input-booking-checkout").classList.remove("border-rose-500");
+        document.getElementById("input-booking-guests").classList.remove("border-rose-500");
+
+        // --- VALIDATION 1 (Logika Tanggal) ---
+        // Tanggal Check-out tidak boleh sama atau lebih awal dari Tanggal Check-in
+        const dCheckin = new Date(checkIn);
+        const dCheckout = new Date(checkOut);
+
+        if (!checkIn || !checkOut || dCheckout.getTime() <= dCheckin.getTime()) {
+          errorDates.classList.remove("hidden");
+          document.getElementById("input-booking-checkin").classList.add("border-rose-500", "focus:ring-rose-200");
+          document.getElementById("input-booking-checkout").classList.add("border-rose-500", "focus:ring-rose-200");
+          showToast("Booking gagal: Tanggal Check-out harus setelah Tanggal Check-in!", "alert-triangle", "rose");
+          return;
+        }
+
+        // --- VALIDATION 2 (Batas Tamu) ---
+        // Jumlah tamu tidak boleh bernilai 0, negatif, atau melebihi 4 orang
+        const guestsNum = Number(guestsVal);
+        if (!guestsVal || isNaN(guestsNum) || guestsNum <= 0 || guestsNum > 4 || !Number.isInteger(guestsNum)) {
+          errorGuests.classList.remove("hidden");
+          document.getElementById("input-booking-guests").classList.add("border-rose-500", "focus:ring-rose-200");
+          showToast("Booking gagal: Jumlah tamu harus bernilai 1 sampai maksimal 4 orang!", "alert-triangle", "rose");
+          return;
+        }
+
+        // Calculation total cost
+        const timeDiff = dCheckout.getTime() - dCheckin.getTime();
+        const nights = Math.ceil(timeDiff / (1000 * 3600 * 24));
+        const totalCost = activeBookingRoom.price * nights;
+
+        const bookingId = `RSV-${Math.floor(1000 + Math.random() * 9000)}`;
+
+        if (apiModeActive) {
+          try {
+            const payload = {
+              id: bookingId,
+              roomNumber: activeBookingRoom.roomNumber,
+              customerName: customerName,
+              checkIn: checkIn,
+              checkOut: checkOut,
+              guests: guestsNum,
+              totalPrice: totalCost
+            };
+
+            const response = await fetch("api.php?action=save_reservation", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+
+            if (result.success) {
+              showToast(`Reservasi ${bookingId} untuk Kamar ${activeBookingRoom.roomNumber} berhasil dikonfirmasi!`, "check-circle", "amber");
+              closeBookingModal();
+              await initData();
+            } else {
+              showToast(result.message, "alert-triangle", "rose");
+            }
+          } catch (e) {
+            console.error(e);
+            showToast("Gagal menyimpan reservasi ke database MySQL!", "alert-triangle", "rose");
+          }
+        } else {
+          // Save Reservation Record Local Fallback
+          const newRsv = {
+            id: bookingId,
+            roomNumber: activeBookingRoom.roomNumber,
+            customerName: customerName,
+            checkIn: checkIn,
+            checkOut: checkOut,
+            guests: guestsNum,
+            totalPrice: totalCost,
+            status: "Confirmed"
+          };
+
+          // Update the status of the booked room to "Booked"
+          const rIdx = rooms.findIndex(r => r.roomNumber === activeBookingRoom.roomNumber);
+          if (rIdx !== -1) {
+            rooms[rIdx].status = "Booked";
+            saveRoomsToStorage();
+          }
+
+          reservations.push(newRsv);
+          saveReservationsToStorage();
+
+          showToast(`Reservasi ${newRsv.id} untuk Kamar ${newRsv.roomNumber} berhasil dikonfirmasi!`, "check-circle", "amber");
+
+          closeBookingModal();
+          renderApp();
+        }
+      }
+
+      async function cancelBooking(id) {
+        if (confirm(`Apakah Anda yakin ingin membatalkan pemesanan dengan ID ${id}?`)) {
+          if (apiModeActive) {
+            try {
+              const response = await fetch("api.php?action=cancel_booking", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id })
+              });
+              const result = await response.json();
+
+              if (result.success) {
+                showToast(result.message, "x-circle", "amber");
+                await initData();
+              } else {
+                showToast(result.message, "alert-triangle", "rose");
+              }
+            } catch (e) {
+              console.error(e);
+              showToast("Gagal membatalkan pemesanan di database MySQL!", "alert-triangle", "rose");
+            }
+          } else {
+            const res = reservations.find(r => r.id === id);
+            if (res) {
+              const rIdx = rooms.findIndex(r => r.roomNumber === res.roomNumber);
+              if (rIdx !== -1 && rooms[rIdx].status === "Booked") {
+                rooms[rIdx].status = "Available";
+                saveRoomsToStorage();
+              }
+            }
+            reservations = reservations.filter(res => res.id !== id);
+            saveReservationsToStorage();
+            showToast(`Reservasi ${id} berhasil dibatalkan.`, "x-circle", "amber");
+            renderApp();
+          }
+        }
+      }
+
+
+      // ==================== UTILITY FUNCTIONS ====================
+      // Helper to format currency numbers to IDR strings (e.g. 1.200.000)
+      function formatRupiah(number) {
+        return number.toString().replace(/\B(?=(\d{3})+(?!\n))/g, ".");
+      }
+
+      // Beautiful Global Custom Toast Alert
+      function showToast(message, iconName = "info", colorTheme = "amber") {
+        const toast = document.getElementById("toast-box");
+        const msgText = document.getElementById("toast-message");
+        const iconContainer = document.getElementById("toast-icon-container");
+
+        // Set message text
+        msgText.innerText = message;
+
+        // Set icon dynamic markup
+        iconContainer.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
+
+        // Style mapping
+        let borderClass = "border-amber-500 text-amber-500";
+        if (colorTheme === "indigo") borderClass = "border-indigo-600 text-indigo-600";
+        if (colorTheme === "rose") borderClass = "border-rose-600 text-rose-600";
+        if (colorTheme === "slate") borderClass = "border-slate-500 text-slate-500";
+        
+        toast.firstElementChild.className = `bg-white border-l-4 ${borderClass} shadow-xl rounded-r-lg p-4 flex items-center space-x-3 max-w-md`;
+
+        // Render newly added icon
+        lucide.createIcons();
+
+        // Slide/Fade Toast In
+        toast.classList.remove("translate-y-[-100px]", "opacity-0");
+        toast.classList.add("translate-y-0", "opacity-100");
+
+        // Clear after 4 seconds
+        setTimeout(() => {
+          toast.classList.add("translate-y-[-100px]", "opacity-0");
+          toast.classList.remove("translate-y-0", "opacity-100");
+        }, 4000);
+      }
+
+
+      // ==================== LIFECYCLE INITIALIZER ====================
+      window.addEventListener("DOMContentLoaded", () => {
+        detectDatabaseMode();
+      });
+    </script>
+  </body>
+</html>
